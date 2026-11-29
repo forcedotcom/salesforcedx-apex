@@ -1,3 +1,12 @@
+## [9.1.19](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.18...9.1.19) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deps:** bump minimatch from 3.1.2 to 3.1.5 ([ab70303](https://github.com/forcedotcom/salesforcedx-apex/commit/ab703030d4366036e4bd0e62d0c03008e4e6d02b))
+
+
+
 ## [9.1.18](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.17...9.1.18) (2026-11-22)
 
 
