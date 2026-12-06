@@ -1,3 +1,12 @@
+## [9.1.21](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.20...9.1.21) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** bump websocket-driver from 0.8.0 to 0.8.3 ([6d1d2a8](https://github.com/forcedotcom/salesforcedx-apex/commit/6d1d2a88de0492deae3754c05d215468b2d73fb4))
+
+
+
 ## [9.1.20](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.19...9.1.20) (2026-12-06)
 
 
