@@ -2207,10 +2207,10 @@ eslint-config-prettier@^10.1.5, eslint-config-prettier@^10.1.9:
   resolved "https://registry.yarnpkg.com/eslint-config-prettier/-/eslint-config-prettier-10.1.9.tgz#748a96b6537d6dae9580b29e26014c4fbe791faa"
   integrity sha512-JnOR0K4u67CWOiSS3vaduGlLUWS32lGiyglMIV6AyvK9DBRpS+QhR2ESKaUe2eWGRsdVmrxy77yaOk2hzDa4Bg==
 
-eslint-config-salesforce-typescript@^7.0.9:
-  version "7.0.9"
-  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.9.tgz#5b4a07fd6f0c816e06af0663e8207a392bebed43"
-  integrity sha512-uvhh1nCt/pklQn19cBw3aWAENNB6BnC7pU1jnYxrqWvV0SMtnK3SZfCd5VeENpQgpefDKJ1Jx3oydWHsptBD+Q==
+eslint-config-salesforce-typescript@^7.0.10:
+  version "7.0.10"
+  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.10.tgz#ba3e398cff911673ccba622e4a5e215b4a9bc7b1"
+  integrity sha512-eyTe16hOS6sdHxE6LP9Y4yJv9aB77EU8VjUsnvL2AogkZWPI36/EkhQgcCjm+FuGm/ejoOEmRkSIOE0hORBsfQ==
   dependencies:
     "@eslint/js" "^10.0.0"
     "@tony.ganchev/eslint-plugin-header" "^3.4.4"
@@ -2219,7 +2219,7 @@ eslint-config-salesforce-typescript@^7.0.9:
     eslint-plugin-jsdoc "^63.3.2"
     eslint-plugin-unicorn "^72.0.0"
     globals "^15.14.0"
-    typescript-eslint "^8.73.0"
+    typescript-eslint "^8.74.0"
 
 eslint-import-context@^0.1.9:
   version "0.1.9"
@@ -5096,7 +5096,7 @@ typedarray-to-buffer@^3.1.5:
   dependencies:
     is-typedarray "^1.0.0"
 
-typescript-eslint@^8.73.0, typescript-eslint@^8.74.0:
+typescript-eslint@^8.74.0:
   version "8.74.0"
   resolved "https://registry.yarnpkg.com/typescript-eslint/-/typescript-eslint-8.74.0.tgz#6ce1c8ac425ff21def8f3d3c4aceb030bf7e7af0"
   integrity sha512-OsWQlsedt1ZpZXfZZMNK3m4SoQONFFcy4h/uRznsCeRfVuEic3gh4KGUs2pJJ5o0Jj0Jr7keUHQGN1Ns9aDw7Q==
