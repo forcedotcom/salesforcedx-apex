@@ -2207,24 +2207,24 @@ escape-string-regexp@^5.0.0:
   resolved "https://registry.yarnpkg.com/escape-string-regexp/-/escape-string-regexp-5.0.0.tgz#4683126b500b61762f2dbebace1806e8be31b1c8"
   integrity sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==
 
-eslint-config-prettier@^10.1.5, eslint-config-prettier@^10.1.9:
+eslint-config-prettier@^10.1.9:
   version "10.1.9"
   resolved "https://registry.yarnpkg.com/eslint-config-prettier/-/eslint-config-prettier-10.1.9.tgz#748a96b6537d6dae9580b29e26014c4fbe791faa"
   integrity sha512-JnOR0K4u67CWOiSS3vaduGlLUWS32lGiyglMIV6AyvK9DBRpS+QhR2ESKaUe2eWGRsdVmrxy77yaOk2hzDa4Bg==
 
-eslint-config-salesforce-typescript@^7.0.9:
-  version "7.0.9"
-  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.9.tgz#5b4a07fd6f0c816e06af0663e8207a392bebed43"
-  integrity sha512-uvhh1nCt/pklQn19cBw3aWAENNB6BnC7pU1jnYxrqWvV0SMtnK3SZfCd5VeENpQgpefDKJ1Jx3oydWHsptBD+Q==
+eslint-config-salesforce-typescript@^7.0.13:
+  version "7.0.13"
+  resolved "https://registry.yarnpkg.com/eslint-config-salesforce-typescript/-/eslint-config-salesforce-typescript-7.0.13.tgz#8c0ecef1b8917639081140115b03a3dad3e27d38"
+  integrity sha512-mR/fpheoqKNcUSCHsV/EtutBUq6E5oleJt1hsM1kXv0xehtxjz48a+vvCpUrrtdO6/ofv80wA8B8C7TQDBaiUg==
   dependencies:
     "@eslint/js" "^10.0.0"
     "@tony.ganchev/eslint-plugin-header" "^3.4.4"
-    eslint-config-prettier "^10.1.5"
+    eslint-config-prettier "^10.1.9"
     eslint-plugin-import-x "^4.18.1"
     eslint-plugin-jsdoc "^63.3.2"
     eslint-plugin-unicorn "^72.0.0"
     globals "^15.14.0"
-    typescript-eslint "^8.73.0"
+    typescript-eslint "^8.74.0"
 
 eslint-import-context@^0.1.9:
   version "0.1.9"
@@ -5101,7 +5101,7 @@ typedarray-to-buffer@^3.1.5:
   dependencies:
     is-typedarray "^1.0.0"
 
-typescript-eslint@^8.73.0, typescript-eslint@^8.75.0:
+typescript-eslint@^8.74.0, typescript-eslint@^8.75.0:
   version "8.75.0"
   resolved "https://registry.yarnpkg.com/typescript-eslint/-/typescript-eslint-8.75.0.tgz#e4400528636b9e462427e248633e77af3999e184"
   integrity sha512-78XFXqlBBqxVTIeaGGx4bRah1MR7c+QOofHwMYbb7stqu81k1ZN05e9/jF6LocJO79iYbh8omJieVyybXbYmzQ==
