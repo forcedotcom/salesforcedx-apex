@@ -1,3 +1,12 @@
+## [9.1.23](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.22...9.1.23) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** bump @salesforce/kit from 4.0.10 to 4.0.12 ([f0caf4e](https://github.com/forcedotcom/salesforcedx-apex/commit/f0caf4e12549297c5362ed916e0b54361c5283aa))
+
+
+
 ## [9.1.22](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.21...9.1.22) (2026-12-07)
 
 
