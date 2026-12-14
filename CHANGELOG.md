@@ -1,3 +1,12 @@
+## [9.1.24](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.23...9.1.24) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn from 6.0.6 to 6.0.10 ([7491536](https://github.com/forcedotcom/salesforcedx-apex/commit/74915364968bf09900497c40016144df44513ecf))
+
+
+
 ## [9.1.23](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.22...9.1.23) (2026-12-13)
 
 
