@@ -6,8 +6,12 @@
  */
 
 import { expect } from 'chai';
+import { ApexTestResultRecord } from '../../src/tests/types';
 import { nls } from '../../src/i18n';
-import { formatTestErrors } from '../../src/tests/diagnosticUtil';
+import {
+  formatTestErrors,
+  getDiagnostic
+} from '../../src/tests/diagnosticUtil';
 
 describe('Format Test Errors', async () => {
   it('should add formatted text to all invalid permissions errors', async () => {
@@ -39,5 +43,21 @@ describe('Format Test Errors', async () => {
     );
     expect(formattedPkg.name).to.equal(invalidPkgErr.name);
     expect(formattedPkg.stack).to.equal(invalidPkgErr.stack);
+  });
+});
+
+describe('getDiagnostic for flow test failures', () => {
+  it('builds a diagnostic from a message with no stack trace', () => {
+    const diagnostic = getDiagnostic({
+      Message: 'x should be 2',
+      StackTrace: ''
+    } as ApexTestResultRecord);
+
+    expect(diagnostic).to.deep.equal({
+      exceptionMessage: 'x should be 2',
+      exceptionStackTrace: '',
+      className: undefined,
+      compileProblem: ''
+    });
   });
 });

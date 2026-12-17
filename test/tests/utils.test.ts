@@ -9,6 +9,8 @@ import { MockTestOrgData, TestContext } from '@salesforce/core/testSetup';
 import { expect } from 'chai';
 import { createSandbox, SinonSandbox } from 'sinon';
 import * as utils from '../../src/tests/utils';
+import { CodeCoverage } from '../../src/tests/codeCoverage';
+import { TestResultRaw } from '../../src/tests/types';
 import {
   getBufferSize,
   getJsonIndent,
@@ -109,5 +111,67 @@ describe('getBufferSize', () => {
     process.env.SF_APEX_JSON_BUFFER_SIZE = 'not an integer';
     const result = getBufferSize();
     expect(result).to.equal(256);
+  });
+});
+
+describe('flow test categories and Apex coverage', () => {
+  const makeResult = (categories: string[]): TestResultRaw =>
+    ({
+      summary: {},
+      tests: categories.map((category, i) => ({
+        category,
+        apexClass: { id: `id${i}` }
+      }))
+    }) as unknown as TestResultRaw;
+
+  const coverageStub = () => ({
+    getPerClassCodeCoverage: createSandbox().stub().resolves(new Map()),
+    getAggregateCodeCoverage: createSandbox().stub().resolves({
+      codeCoverageResults: [],
+      totalLines: 0,
+      coveredLines: 0
+    }),
+    getOrgWideCoverage: createSandbox().stub().resolves('0%')
+  });
+
+  it('treats the lowercase flowtesting namespace as Flow', () => {
+    expect(utils.computeTestCategory('flowtesting')).to.equal('Flow');
+    expect(utils.computeTestCategory('FlowTesting.MyFlow')).to.equal('Flow');
+    expect(utils.computeTestCategory('flowtestingfoo')).to.equal('Apex');
+    expect(utils.computeTestCategory(null)).to.equal('Apex');
+  });
+
+  it('skips Apex coverage for a flow-only run', async () => {
+    const cov = coverageStub();
+    const result = makeResult(['Flow']);
+
+    await utils.calculateCodeCoverage(
+      cov as unknown as CodeCoverage,
+      true,
+      new Set(['id0']),
+      result,
+      false
+    );
+
+    expect(cov.getPerClassCodeCoverage.called).to.be.false;
+    expect(cov.getAggregateCodeCoverage.called).to.be.false;
+    expect(result.codecoverage).to.be.undefined;
+  });
+
+  it('excludes flow test ids when querying Apex coverage for a mixed run', async () => {
+    const cov = coverageStub();
+    const result = makeResult(['Apex', 'Flow']);
+
+    await utils.calculateCodeCoverage(
+      cov as unknown as CodeCoverage,
+      true,
+      new Set(['id0', 'id1']),
+      result,
+      false
+    );
+
+    expect([...cov.getPerClassCodeCoverage.firstCall.args[0]]).to.deep.equal([
+      'id0'
+    ]);
   });
 });
