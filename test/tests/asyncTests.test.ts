@@ -388,6 +388,52 @@ describe('Run Apex tests asynchronously', () => {
     expect(testResultData).to.deep.equals(skippedTestData);
   });
 
+  it('should report a run with only an errored flow test as failed, not skipped', async () => {
+    const asyncTestSrv = new AsyncTests(mockConnection);
+    sandboxStub.stub(mockConnection.tooling, 'query').resolves({
+      done: true,
+      totalSize: 1,
+      records: [
+        {
+          Id: '07Mxx00000F2Xx6UAF',
+          AsyncApexJobId: testRunId,
+          Status: ApexTestRunResultStatus.Completed,
+          StartTime: testStartTime,
+          TestTime: null,
+          UserId: '005xx000000abcDAAU',
+          QueueItemId: '7092M000000Vt94QAC',
+          StackTrace: null,
+          Message: 'An error occurred while saving the triggering record',
+          MethodName: 'testLoggerLog',
+          Outcome: ApexTestResultOutcome.Error,
+          ApexLogId: null,
+          ApexClass: {
+            Id: '7092M000000Vt94QAC',
+            Name: 'TestLogger',
+            NamespacePrefix: 't3st',
+            FullName: 't3st__TestLogger'
+          },
+          RunTime: null,
+          TestTimestamp: '3'
+        }
+      ]
+    });
+
+    const runResult = await asyncTestSrv.checkRunStatus(testRunId);
+    const { summary } = await asyncTestSrv.formatAsyncResults(
+      { queueItem: pollResponse, runId: testRunId },
+      new Date().getTime(),
+      false,
+      runResult.testRunSummary
+    );
+
+    expect(summary.outcome).to.equal(ApexTestRunResultStatus.Failed);
+    expect(summary.failing).to.equal(1);
+    expect(summary.passing).to.equal(0);
+    expect(summary.skipped).to.equal(0);
+    expect(summary.failRate).to.equal('100%');
+  });
+
   it('should return formatted test results', async () => {
     missingTimeTestData.summary.orgId =
       mockConnection.getAuthInfoFields().orgId;

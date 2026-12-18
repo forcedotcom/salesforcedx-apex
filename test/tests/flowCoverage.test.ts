@@ -91,7 +91,8 @@ describe('FlowCoverage', () => {
   beforeEach(() => {
     query = sandbox.stub();
     flowCoverage = new FlowCoverage({
-      tooling: { query }
+      tooling: { query },
+      getApiVersion: () => '69.0'
     } as unknown as Connection);
   });
   afterEach(() => sandbox.restore());
@@ -374,6 +375,67 @@ describe('FlowCoverage', () => {
       await flowCoverage.attachCoverage(result, true, true);
 
       expect(result.summary.flowTestRunCoverage).to.be.undefined;
+    });
+
+    it('reports unavailable without querying when the API version is older than 69.0', async () => {
+      flowCoverage = new FlowCoverage({
+        tooling: { query },
+        getApiVersion: () => '68.0'
+      } as unknown as Connection);
+      const result = raw([flowTest('t1', asyncRef('t1'))]);
+
+      await flowCoverage.attachCoverage(result, true, true);
+
+      expect(query.called).to.be.false;
+      expect(result.tests[0].flowCoverage).to.deep.equal({
+        status: 'unavailable',
+        unavailableReason: 'Flow coverage requires API version 69.0 or later'
+      });
+      expect(result.tests[0].flowRef).to.be.undefined;
+      expect(result.summary.flowTestRunCoverage).to.be.undefined;
+    });
+
+    it('queries in batches of 500 ids and combines the results', async () => {
+      const ids = Array.from({ length: 501 }, (_, i) => `t${i}`);
+      respond({
+        Flow: flows,
+        FlowTestCoverage: [
+          row({
+            FlowTestId: 't0',
+            FlowVersionId: 'v1',
+            NumElementsCovered: 1,
+            NumElementsNotCovered: 3
+          }),
+          row({
+            FlowTestId: 't500',
+            FlowVersionId: 'v1',
+            NumElementsCovered: 2,
+            NumElementsNotCovered: 2
+          })
+        ]
+      });
+      const result = raw(ids.map((id) => flowTest(id, asyncRef(id))));
+
+      await flowCoverage.attachCoverage(result, true, true);
+
+      const coverageQueries = query
+        .getCalls()
+        .map((c) => c.args[0] as string)
+        .filter((q) => q.includes('FROM FlowTestCoverage '));
+      expect(coverageQueries).to.have.lengthOf(2);
+      expect(coverageQueries[0].match(/'t\d+'/g)).to.have.lengthOf(500);
+      expect(coverageQueries[1].match(/'t\d+'/g)).to.have.lengthOf(1);
+      expect(result.tests[0].flowCoverage).to.include({
+        status: 'available',
+        percentage: '25%'
+      });
+      expect(result.tests[500].flowCoverage).to.include({
+        status: 'available',
+        percentage: '50%'
+      });
+      expect(result.tests[1].flowCoverage).to.include({
+        status: 'unavailable'
+      });
     });
 
     it('makes no queries when code coverage is off', async () => {

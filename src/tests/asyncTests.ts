@@ -594,6 +594,7 @@ export class AsyncTests {
               break;
             case ApexTestResultOutcome.Fail:
             case ApexTestResultOutcome.CompileFail:
+            case ApexTestResultOutcome.Error:
               failed++;
               break;
             case ApexTestResultOutcome.Skip:

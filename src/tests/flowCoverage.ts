@@ -18,11 +18,19 @@ import {
   PerTestFlowCoverage,
   TestResultRaw
 } from './types';
+import { QUERY_RECORD_LIMIT } from './constants';
 import { calculatePercentage, queryAll } from './utils';
+
+/**
+ * FlowTestCoverage.FlowTest and IsStale exist from API 67.0 (Core 262), but flow
+ * coverage CLI support only ships in 266 (API 69.0), so older versions are unsupported.
+ */
+const MIN_API_VERSION_FOR_FLOW_COVERAGE = 69.0;
 
 const NOT_UPDATED = 'Flow coverage was not updated by this run';
 const STALE = 'Flow coverage is marked stale';
 const MISSING = 'No flow coverage was recorded for this test';
+const UNSUPPORTED_API_VERSION = `Flow coverage requires API version ${MIN_API_VERSION_FOR_FLOW_COVERAGE.toFixed(1)} or later`;
 
 /** Unnamespaced flows have a null or empty prefix */
 const sameNamespace = (a?: string | null, b?: string | null): boolean =>
@@ -48,6 +56,20 @@ export class FlowCoverage {
     const flowTests = result.tests.filter((t) => t.flowRef);
     if (!codeCoverage || flowTests.length === 0) {
       flowTests.forEach((t) => delete t.flowRef);
+      return;
+    }
+
+    if (
+      parseFloat(this.connection.getApiVersion()) <
+      MIN_API_VERSION_FOR_FLOW_COVERAGE
+    ) {
+      flowTests.forEach((t) => {
+        t.flowCoverage = {
+          status: 'unavailable',
+          unavailableReason: UNSUPPORTED_API_VERSION
+        };
+        delete t.flowRef;
+      });
       return;
     }
 
@@ -291,16 +313,18 @@ export class FlowCoverage {
     );
   }
 
+  /** Queries in batches of QUERY_RECORD_LIMIT ids so a large run stays under the URI limit */
   private async queryByIds<T>(template: string, ids: string[]): Promise<T[]> {
     const quoted = ids.filter(Boolean).map((id) => `'${id}'`);
-    if (quoted.length === 0) {
-      return [];
+    const all: T[] = [];
+    for (let i = 0; i < quoted.length; i += QUERY_RECORD_LIMIT) {
+      const { records } = await queryAll<T>(
+        this.connection,
+        format(template, quoted.slice(i, i + QUERY_RECORD_LIMIT).join(',')),
+        true
+      );
+      all.push(...records);
     }
-    const { records } = await queryAll<T>(
-      this.connection,
-      format(template, quoted.join(',')),
-      true
-    );
-    return records;
+    return all;
   }
 }

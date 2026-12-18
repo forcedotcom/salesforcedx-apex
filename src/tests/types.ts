@@ -203,7 +203,9 @@ export const enum ApexTestResultOutcome {
   Pass = 'Pass',
   Fail = 'Fail',
   CompileFail = 'CompileFail',
-  Skip = 'Skip'
+  Skip = 'Skip',
+  /** Core reports a flow test that errored before or during the run as Error */
+  Error = 'Error'
 }
 
 type FlowTestResultRecord = {
