@@ -34,6 +34,7 @@ import { JUnitFormatTransformer } from '../../src';
 import * as diagnosticUtil from '../../src/tests/diagnosticUtil';
 import { fail } from 'assert';
 import { SyncTests } from '../../src/tests/syncTests';
+import { FlowCoverage } from '../../src/tests/flowCoverage';
 import { Writable } from 'node:stream';
 
 let mockConnection: Connection;
@@ -309,6 +310,80 @@ describe('Run Apex tests synchronously', () => {
       expect(result.tests).to.have.length(1);
       expect(result.tests[0].category).to.equal(TestCategory.Apex);
       expect(result.tests[0].apexClass.fullName).to.equal('TestApexClass');
+    });
+
+    it('should attach flow coverage for flow tests reported with the lowercase flowtesting namespace', async () => {
+      const flowCoverageStub = sandboxStub
+        .stub(FlowCoverage.prototype, 'attachCoverage')
+        .resolves();
+      const syncTests = new SyncTests(mockConnection);
+
+      await syncTests.formatSyncResults(
+        {
+          apexLogId: null,
+          failures: [],
+          numFailures: 0,
+          numTestsRun: 1,
+          successes: [
+            {
+              id: '07Mxx0000004HoeEAE',
+              methodName: 'waitForConditions_testWait3',
+              name: 'waitForConditions',
+              namespace: 'flowtesting',
+              seeAllData: false,
+              time: 776
+            }
+          ],
+          totalTime: 887
+        },
+        Date.now(),
+        false
+      );
+
+      const [result, codeCoverage, isAsync] = flowCoverageStub.firstCall.args;
+      expect(result.tests[0].flowRef).to.deep.equal({
+        testDeveloperName: 'waitForConditions_testWait3',
+        flowDeveloperName: 'waitForConditions',
+        flowNamespace: null
+      });
+      expect([codeCoverage, isAsync]).to.deep.equal([false, false]);
+    });
+
+    it('should pass the namespace of a namespaced flow test to the flow coverage lookup', async () => {
+      const flowCoverageStub = sandboxStub
+        .stub(FlowCoverage.prototype, 'attachCoverage')
+        .resolves();
+      const syncTests = new SyncTests(mockConnection);
+
+      await syncTests.formatSyncResults(
+        {
+          apexLogId: null,
+          failures: [],
+          numFailures: 0,
+          numTestsRun: 1,
+          successes: [
+            {
+              id: '07Mxx0000004HoeEAE',
+              methodName: 'myTest',
+              name: 'myFlow',
+              namespace: 'flowtesting.ns',
+              seeAllData: false,
+              time: 10
+            }
+          ],
+          totalTime: 10
+        },
+        Date.now(),
+        true
+      );
+
+      expect(flowCoverageStub.firstCall.args[0].tests[0].flowRef).to.deep.equal(
+        {
+          testDeveloperName: 'myTest',
+          flowDeveloperName: 'myFlow',
+          flowNamespace: 'ns'
+        }
+      );
     });
 
     it('should assign Flow category to Flow tests', async () => {

@@ -203,13 +203,26 @@ export const enum ApexTestResultOutcome {
   Pass = 'Pass',
   Fail = 'Fail',
   CompileFail = 'CompileFail',
-  Skip = 'Skip'
+  Skip = 'Skip',
+  /** Core reports a flow test that errored before or during the run as Error */
+  Error = 'Error'
 }
 
 type FlowTestResultRecord = {
   Id: string;
   ApexTestQueueItemId: string;
   Result: ApexTestResultOutcome;
+  FlowTestId?: string;
+  FlowDefinitionId?: string;
+  FlowVersionNumber?: number;
+  /**
+   * Set when the flow test errored
+   */
+  Error?: string | null;
+  /**
+   * Set when one or more assertions failed
+   */
+  FailedAssertions?: string | null;
   FlowTest: {
     /**
      * Name of the Flow Test Method (up to 255 characters)
@@ -226,6 +239,10 @@ type FlowTestResultRecord = {
    */
   TestStartDateTime: string;
   TestEndDateTime: string;
+  /**
+   * Linked Apex test result; its RunTime is in milliseconds, unlike the second-resolution timestamps above.
+   */
+  ApexTestResult?: { RunTime?: number | null } | null;
 };
 
 export type ApexTestResultRecord = {
@@ -285,6 +302,10 @@ export type ApexTestResultRecord = {
    * The start time of the test method.
    */
   TestTimestamp: string;
+  /**
+   * Flow test only: identifiers used to look up the flow coverage
+   */
+  FlowRef?: FlowTestRef;
 };
 
 export type ApexTestResult = {
@@ -448,9 +469,17 @@ export type ApexTestResultData = {
    * The category of the test (Apex or Flow)
    */
   category?: string;
+  /**
+   * Flow tests only: coverage recorded for this test and flow version
+   */
+  flowCoverage?: PerTestFlowCoverage;
 };
 
 export type ApexTestResultDataRaw = ApexTestResultData & {
+  /**
+   * Flow tests only: internal lookup data, removed once flow coverage is attached
+   */
+  flowRef?: FlowTestRef;
   /**
    * Indicates if the results are for a test setup method. The default is false.
    */
@@ -520,6 +549,10 @@ export type TestResultRaw = {
     userId: string;
     testRunCoverage?: string;
     orgWideCoverage?: string;
+    /**
+     * Flow tests only: covered / total elements and paths across the flow versions run
+     */
+    flowTestRunCoverage?: string;
     totalLines?: number;
     coveredLines?: number;
   };
@@ -546,6 +579,73 @@ export type ApexCodeCoverage = {
   done: boolean;
   totalSize: number;
   records: ApexCodeCoverageRecord[];
+};
+
+export type FlowTestRef = {
+  testDeveloperName: string;
+  flowDeveloperName: string;
+  /** Sync runs only: namespace prefix of a namespaced flow, null or unset otherwise */
+  flowNamespace?: string | null;
+  /** Async runs only */
+  flowTestId?: string;
+  /** Async runs only */
+  flowDefinitionId?: string;
+  /** Async runs only */
+  flowVersionNumber?: number;
+};
+
+export type PerTestFlowCoverage = {
+  status: 'available' | 'unavailable';
+  unavailableReason?: string;
+  flowVersionId?: string;
+  flowVersionNumber?: number;
+  numElementsCovered?: number;
+  numElementsNotCovered?: number;
+  percentage?: string;
+  isStale?: boolean;
+  /**
+   * Elements and paths this test covered. Not-covered names aren't stored by Core,
+   * only their count (numElementsNotCovered).
+   */
+  coveredElements?: CoveredFlowElement[];
+};
+
+export type CoveredFlowElement = {
+  elementName: string;
+  elementType: string;
+  /** null for the element itself; set for a decision outcome, wait event, fault path, etc. */
+  path: string | null;
+};
+
+export type FlowElementCoverageRecord = {
+  FlowTestId: string;
+  FlowVersionId: string;
+  ElementName: string;
+  ElementType: string;
+  Path: string | null;
+  Position: number;
+};
+
+export type FlowTestCoverageRecord = {
+  FlowTestId: string;
+  FlowVersionId: string;
+  NumElementsCovered: number;
+  NumElementsNotCovered: number;
+  IsStale: boolean;
+  LastModifiedDate: string;
+};
+
+export type FlowTestRecord = {
+  Id: string;
+  DeveloperName: string;
+  NamespacePrefix?: string | null;
+};
+
+export type FlowVersionRecord = {
+  Id: string;
+  DefinitionId: string;
+  VersionNumber: number;
+  Definition?: { DeveloperName: string; NamespacePrefix?: string | null };
 };
 
 export type PerClassCoverage = {

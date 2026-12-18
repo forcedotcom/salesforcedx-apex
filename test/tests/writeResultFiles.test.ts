@@ -257,6 +257,58 @@ describe('writeResultFiles', () => {
     expect(parsedContent[0][0].apexClassOrTriggerName).to.equal('TestClass1');
   });
 
+  it('should write flow coverage to its own file and leave the Apex coverage file alone', async () => {
+    const withFlowCoverage: TestResult = {
+      ...mockTestResult,
+      tests: [
+        {
+          ...mockTestResult.tests[0],
+          flowCoverage: {
+            status: 'available',
+            numElementsCovered: 2,
+            numElementsNotCovered: 2,
+            percentage: '50%'
+          }
+        },
+        ...mockTestResult.tests.slice(1)
+      ]
+    };
+
+    const result = await writeResultFiles(
+      withFlowCoverage,
+      { dirPath: tempDir },
+      true,
+      mockRunPipeline
+    );
+
+    const flowFile = join(
+      tempDir,
+      'test-result-test-run-123-flowcoverage.json'
+    );
+    expect(result).to.include(flowFile);
+    const parsed = JSON.parse(await readFile(flowFile, 'utf8'));
+    expect(parsed).to.have.length(1);
+    expect(parsed[0].percentage).to.equal('50%');
+    const apexFile = join(
+      tempDir,
+      'test-result-test-run-123-codecoverage.json'
+    );
+    expect(JSON.parse(await readFile(apexFile, 'utf8'))).to.deep.equal([]);
+  });
+
+  it('should not write a flow coverage file for an Apex-only run', async () => {
+    await writeResultFiles(
+      mockTestResult,
+      { dirPath: tempDir },
+      true,
+      mockRunPipeline
+    );
+
+    expect(
+      existsSync(join(tempDir, 'test-result-test-run-123-flowcoverage.json'))
+    ).to.be.false;
+  });
+
   it('should create custom files when fileInfos is provided', async () => {
     const outputConfig: OutputDirConfig = {
       dirPath: tempDir,

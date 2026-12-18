@@ -371,6 +371,24 @@ describe('Apex Test Suites', async () => {
       expect(processApexTestSpy.notCalled).to.be.true;
     });
 
+    it('should treat a lowercase flowtesting prefix as a Flow test, as plugin-flow sends it', async () => {
+      const testService = new TestService(mockConnection);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const payload = await (testService as any).buildTestPayload(
+        'flowtesting.aec.NsAmountRouter.NsAmountRouter_HighPass',
+        false
+      );
+
+      expect(payload.tests).to.deep.equal([
+        {
+          namespace: 'flowtesting.aec',
+          className: 'flowtesting.aec.NsAmountRouter',
+          testMethods: ['NsAmountRouter_HighPass']
+        }
+      ]);
+    });
+
     it('should handle only Apex tests in test payload', async () => {
       const tests =
         'TestClass1.method1,TestClass2.method2,namespace.TestClass3.method3';
