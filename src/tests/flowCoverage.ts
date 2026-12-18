@@ -27,7 +27,11 @@ import { calculatePercentage, queryAll } from './utils';
  */
 const MIN_API_VERSION_FOR_FLOW_COVERAGE = 69.0;
 
-const NOT_UPDATED = 'Flow coverage was not updated by this run';
+/**
+ * Core currently always writes IsStale = false: the work to mark flow test coverage stale
+ * is deprioritized (GUS a07EE00002UNMj7YAH), so this reason is not expected to occur yet.
+ * Kept so stale coverage is reported correctly once Core starts setting the flag.
+ */
 const STALE = 'Flow coverage is marked stale';
 const MISSING = 'No flow coverage was recorded for this test';
 const UNSUPPORTED_API_VERSION = `Flow coverage requires API version ${MIN_API_VERSION_FOR_FLOW_COVERAGE.toFixed(1)} or later`;
@@ -45,13 +49,11 @@ export class FlowCoverage {
    * Attach per-test flow coverage to the flow tests in a result.
    * No-op when code coverage is off or the run has no flow tests.
    * @param isAsync async results carry FlowTest and flow version ids; sync results are looked up by name
-   * @param syncStartTime epoch ms taken before the sync request was sent
    */
   public async attachCoverage(
     result: TestResultRaw,
     codeCoverage: boolean,
-    isAsync: boolean,
-    syncStartTime?: number
+    isAsync: boolean
   ): Promise<void> {
     const flowTests = result.tests.filter((t) => t.flowRef);
     if (!codeCoverage || flowTests.length === 0) {
@@ -76,7 +78,7 @@ export class FlowCoverage {
     const refs = flowTests.map((t) => t.flowRef);
     const looked = isAsync
       ? await this.lookupAsync(refs)
-      : await this.lookupSync(refs, syncStartTime);
+      : await this.lookupSync(refs);
     // Fail, CompileFail and Core's flow-only Error outcome all count as not passed
     const failed = flowTests.map(
       (t) =>
@@ -213,16 +215,13 @@ export class FlowCoverage {
         (r) => r.FlowTestId === ref.flowTestId && r.FlowVersionId === versionId
       );
       return {
-        coverage: this.evaluate(row, ref.startTime, ref.flowVersionNumber),
+        coverage: this.evaluate(row, ref.flowVersionNumber),
         flowTestId: ref.flowTestId
       };
     });
   }
 
-  private async lookupSync(
-    refs: FlowTestRef[],
-    startTime?: number
-  ): Promise<Looked[]> {
+  private async lookupSync(refs: FlowTestRef[]): Promise<Looked[]> {
     const flowTests = await this.queryByIds<FlowTestRecord>(
       'SELECT Id, DeveloperName, NamespacePrefix FROM FlowTest WHERE DeveloperName IN (%s)',
       [...new Set(refs.map((r) => r.testDeveloperName))]
@@ -257,7 +256,6 @@ export class FlowCoverage {
       return {
         coverage: this.evaluate(
           row,
-          startTime,
           row ? versionById.get(row.FlowVersionId)?.VersionNumber : undefined
         ),
         flowTestId: row?.FlowTestId
@@ -274,7 +272,6 @@ export class FlowCoverage {
 
   private evaluate(
     row: FlowTestCoverageRecord | undefined,
-    startTime: number | undefined,
     versionNumber: number | undefined
   ): PerTestFlowCoverage {
     if (!row) {
@@ -282,12 +279,6 @@ export class FlowCoverage {
     }
     if (row.IsStale) {
       return { status: 'unavailable', unavailableReason: STALE };
-    }
-    if (
-      startTime !== undefined &&
-      Date.parse(row.LastModifiedDate) < startTime
-    ) {
-      return { status: 'unavailable', unavailableReason: NOT_UPDATED };
     }
     return {
       status: 'available',

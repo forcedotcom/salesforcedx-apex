@@ -592,8 +592,6 @@ export type FlowTestRef = {
   flowDefinitionId?: string;
   /** Async runs only */
   flowVersionNumber?: number;
-  /** Epoch ms; coverage last updated before this is not from this run */
-  startTime?: number;
 };
 
 export type PerTestFlowCoverage = {

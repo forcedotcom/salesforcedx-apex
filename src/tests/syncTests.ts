@@ -60,7 +60,6 @@ export class SyncTests {
   ): Promise<TestResult> {
     HeapMonitor.getInstance().checkHeapSize('synctests.runTests');
     try {
-      const requestStartTime = getCurrentTime();
       const url = `${this.connection.tooling._baseUrl()}/runTestsSynchronous`;
       const request: HttpRequest = {
         method: 'POST',
@@ -80,8 +79,7 @@ export class SyncTests {
       return await this.formatSyncResults(
         testRun,
         getCurrentTime(),
-        codeCoverage,
-        requestStartTime
+        codeCoverage
       );
     } catch (e) {
       throw formatTestErrors(e);
@@ -94,8 +92,7 @@ export class SyncTests {
   public async formatSyncResults(
     apiTestResult: SyncTestResult,
     startTime: number,
-    codeCoverage = false,
-    requestStartTime?: number
+    codeCoverage = false
   ): Promise<TestResult> {
     HeapMonitor.getInstance().checkHeapSize('synctests.formatSyncResults');
     const { apexTestClassIdSet, testResults } =
@@ -142,12 +139,7 @@ export class SyncTests {
         rawResult,
         false
       );
-      await this.flowCoverage.attachCoverage(
-        rawResult,
-        codeCoverage,
-        false,
-        requestStartTime
-      );
+      await this.flowCoverage.attachCoverage(rawResult, codeCoverage, false);
       return transformTestResult(rawResult);
     } finally {
       HeapMonitor.getInstance().checkHeapSize('synctests.formatSyncResults');

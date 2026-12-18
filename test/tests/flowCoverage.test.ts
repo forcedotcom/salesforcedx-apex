@@ -17,9 +17,7 @@ import {
   TestResultRaw
 } from '../../src/tests/types';
 
-const RUN_START = Date.parse('2026-12-01T10:00:00.000Z');
 const FRESH = '2026-12-01T10:00:05.000Z';
-const OLD = '2026-12-01T09:00:00.000Z';
 
 type Row = {
   FlowTestId: string;
@@ -65,8 +63,7 @@ const flowTest = (
 const asyncRef = (testId: string, version = 1): Partial<FlowTestRef> => ({
   flowTestId: testId,
   flowDefinitionId: 'def1',
-  flowVersionNumber: version,
-  startTime: RUN_START
+  flowVersionNumber: version
 });
 
 const raw = (tests: ApexTestResultDataRaw[]): TestResultRaw =>
@@ -172,17 +169,10 @@ describe('FlowCoverage', () => {
       expect(coverageQuery).to.include('ApexTestClassId = null');
     });
 
-    it('reports unavailable when coverage predates the run, is stale or missing', async () => {
+    it('reports unavailable when coverage is stale or missing', async () => {
       respond({
         Flow: flows,
         FlowTestCoverage: [
-          row({
-            FlowTestId: 't1',
-            FlowVersionId: 'v1',
-            NumElementsCovered: 2,
-            NumElementsNotCovered: 2,
-            LastModifiedDate: OLD
-          }),
           row({
             FlowTestId: 't2',
             FlowVersionId: 'v1',
@@ -193,7 +183,6 @@ describe('FlowCoverage', () => {
         ]
       });
       const result = raw([
-        flowTest('t1', asyncRef('t1')),
         flowTest('t2', asyncRef('t2')),
         flowTest('t3', asyncRef('t3'))
       ]);
@@ -202,14 +191,10 @@ describe('FlowCoverage', () => {
 
       expect(result.tests.map((t) => t.flowCoverage.status)).to.deep.equal([
         'unavailable',
-        'unavailable',
         'unavailable'
       ]);
-      expect(result.tests[0].flowCoverage.unavailableReason).to.match(
-        /not updated/
-      );
-      expect(result.tests[1].flowCoverage.unavailableReason).to.match(/stale/);
-      expect(result.tests[2].flowCoverage.unavailableReason).to.match(
+      expect(result.tests[0].flowCoverage.unavailableReason).to.match(/stale/);
+      expect(result.tests[1].flowCoverage.unavailableReason).to.match(
         /No flow coverage/
       );
     });
@@ -478,7 +463,7 @@ describe('FlowCoverage', () => {
       });
       const result = raw([flowTest('myTest', {})]);
 
-      await flowCoverage.attachCoverage(result, true, false, RUN_START);
+      await flowCoverage.attachCoverage(result, true, false);
 
       expect(result.tests[0].flowCoverage.flowVersionId).to.equal('v1');
       expect(result.tests[0].flowCoverage.percentage).to.equal('25%');
@@ -522,7 +507,7 @@ describe('FlowCoverage', () => {
         respond(namespaced);
         const result = raw([flowTest('myTest', { flowNamespace: 'ns' })]);
 
-        await flowCoverage.attachCoverage(result, true, false, RUN_START);
+        await flowCoverage.attachCoverage(result, true, false);
 
         expect(result.tests[0].flowCoverage.flowVersionId).to.equal('v2');
         expect(result.tests[0].flowCoverage.percentage).to.equal('75%');
@@ -532,7 +517,7 @@ describe('FlowCoverage', () => {
         respond(namespaced);
         const result = raw([flowTest('myTest', { flowNamespace: null })]);
 
-        await flowCoverage.attachCoverage(result, true, false, RUN_START);
+        await flowCoverage.attachCoverage(result, true, false);
 
         expect(result.tests[0].flowCoverage.flowVersionId).to.equal('v1');
         expect(result.tests[0].flowCoverage.percentage).to.equal('25%');
@@ -554,27 +539,7 @@ describe('FlowCoverage', () => {
       });
       const result = raw([flowTest('myTest', {})]);
 
-      await flowCoverage.attachCoverage(result, true, false, RUN_START);
-
-      expect(result.tests[0].flowCoverage.status).to.equal('unavailable');
-    });
-
-    it('reports unavailable when coverage was not updated by the run', async () => {
-      respond({
-        ...lookups,
-        FlowTestCoverage: [
-          row({
-            FlowTestId: 't1',
-            FlowVersionId: 'v1',
-            NumElementsCovered: 1,
-            NumElementsNotCovered: 3,
-            LastModifiedDate: OLD
-          })
-        ]
-      });
-      const result = raw([flowTest('myTest', {})]);
-
-      await flowCoverage.attachCoverage(result, true, false, RUN_START);
+      await flowCoverage.attachCoverage(result, true, false);
 
       expect(result.tests[0].flowCoverage.status).to.equal('unavailable');
     });

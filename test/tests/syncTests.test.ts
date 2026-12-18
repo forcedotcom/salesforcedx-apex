@@ -337,22 +337,16 @@ describe('Run Apex tests synchronously', () => {
           totalTime: 887
         },
         Date.now(),
-        false,
-        1234
+        false
       );
 
-      const [result, codeCoverage, isAsync, startTime] =
-        flowCoverageStub.firstCall.args;
+      const [result, codeCoverage, isAsync] = flowCoverageStub.firstCall.args;
       expect(result.tests[0].flowRef).to.deep.equal({
         testDeveloperName: 'waitForConditions_testWait3',
         flowDeveloperName: 'waitForConditions',
         flowNamespace: null
       });
-      expect([codeCoverage, isAsync, startTime]).to.deep.equal([
-        false,
-        false,
-        1234
-      ]);
+      expect([codeCoverage, isAsync]).to.deep.equal([false, false]);
     });
 
     it('should pass the namespace of a namespaced flow test to the flow coverage lookup', async () => {

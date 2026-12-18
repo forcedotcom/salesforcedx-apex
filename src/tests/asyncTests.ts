@@ -550,8 +550,7 @@ export class AsyncTests {
             flowDeveloperName: record.FlowDefinition.DeveloperName,
             flowTestId: record.FlowTestId,
             flowDefinitionId: record.FlowDefinitionId,
-            flowVersionNumber: record.FlowVersionNumber,
-            startTime: Date.parse(record.TestStartDateTime)
+            flowVersionNumber: record.FlowVersionNumber
           }
         })
       );
