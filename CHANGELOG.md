@@ -1,3 +1,12 @@
+## [9.1.25](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.24...9.1.25) (2026-12-20)
+
+
+### Bug Fixes
+
+* **deps:** bump semver from 5.7.2 to 5.7.3 ([4f38577](https://github.com/forcedotcom/salesforcedx-apex/commit/4f385774c29f2c1b3014389fa0fd03e8937b21bc))
+
+
+
 ## [9.1.24](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.23...9.1.24) (2026-12-14)
 
 
