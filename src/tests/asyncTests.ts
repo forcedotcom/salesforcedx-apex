@@ -51,6 +51,7 @@ import {
 import * as util from 'util';
 import { QUERY_RECORD_LIMIT } from './constants';
 import { CodeCoverage } from './codeCoverage';
+import { FlowCoverage } from './flowCoverage';
 import { isValidTestRunID } from '../narrowing';
 import { Duration } from '@salesforce/kit';
 import { createWriteStream } from 'node:fs';
@@ -96,11 +97,13 @@ const POLLING_TIMEOUT = Duration.hours(4);
 export class AsyncTests {
   public readonly connection: Connection;
   private readonly codecoverage: CodeCoverage;
+  private readonly flowCoverage: FlowCoverage;
   private readonly logger: Logger;
 
   constructor(connection: Connection) {
     this.connection = connection;
     this.codecoverage = new CodeCoverage(this.connection);
+    this.flowCoverage = new FlowCoverage(this.connection);
     this.logger = Logger.childFromRoot('AsyncTests');
   }
 
@@ -472,6 +475,7 @@ export class AsyncTests {
         true,
         progress
       );
+      await this.flowCoverage.attachCoverage(rawResult, codeCoverage, true);
       return transformTestResult(rawResult);
     } finally {
       HeapMonitor.getInstance().checkHeapSize('asyncTests.formatAsyncResults');
@@ -517,7 +521,9 @@ export class AsyncTests {
           Id: record.Id,
           QueueItemId: record.ApexTestQueueItemId,
           StackTrace: '', // Default value
-          Message: '', // Default value
+          Message: [record.Error, record.FailedAssertions]
+            .filter(Boolean)
+            .join('\n'),
           AsyncApexJobId: record.ApexTestQueueItemId, // Assuming this maps from ApexTestQueueItem
           MethodName: record.FlowTest.DeveloperName,
           Outcome: record.Result,
@@ -531,12 +537,21 @@ export class AsyncTests {
               ? `${record.FlowDefinition.NamespacePrefix}.${record.FlowTest.DeveloperName}`
               : record.FlowTest.DeveloperName
           },
-          RunTime: Number.isNaN(Number(record.TestEndDateTime))
-            ? 0
-            : Number(record.TestEndDateTime) - Number(record.TestStartDateTime)
-              ? 0
-              : Number(record.TestStartDateTime), // Default value, replace with actual runtime if available
-          TestTimestamp: record.TestStartDateTime
+          // FlowTestResult timestamps are truncated to the second, but Core keeps the
+          // millisecond duration on the linked ApexTestResult
+          RunTime:
+            record.ApexTestResult?.RunTime ??
+            (Date.parse(record.TestEndDateTime) -
+              Date.parse(record.TestStartDateTime) ||
+              0),
+          TestTimestamp: record.TestStartDateTime,
+          FlowRef: {
+            testDeveloperName: record.FlowTest.DeveloperName,
+            flowDeveloperName: record.FlowDefinition.DeveloperName,
+            flowTestId: record.FlowTestId,
+            flowDefinitionId: record.FlowDefinitionId,
+            flowVersionNumber: record.FlowVersionNumber
+          }
         })
       );
 
@@ -578,6 +593,7 @@ export class AsyncTests {
               break;
             case ApexTestResultOutcome.Fail:
             case ApexTestResultOutcome.CompileFail:
+            case ApexTestResultOutcome.Error:
               failed++;
               break;
             case ApexTestResultOutcome.Skip:
@@ -614,7 +630,8 @@ export class AsyncTests {
             testTimestamp: item.TestTimestamp, // TODO: convert timestamp
             fullName: `${item.ApexClass.FullName}.${item.MethodName}`,
             ...(diagnostic ? { diagnostic } : {}),
-            category: result.category
+            category: result.category,
+            ...(item.FlowRef ? { flowRef: item.FlowRef } : {})
           });
         });
       }
@@ -783,7 +800,7 @@ export class AsyncTests {
   public async getFlowTestResults(
     recordIds: string[]
   ): Promise<ApexTestResult[]> {
-    const queryTemplate = `SELECT Id, ApexTestQueueItemId, Result, TestStartDateTime,TestEndDateTime, FlowTest.DeveloperName, FlowDefinition.DeveloperName, FlowDefinition.NamespacePrefix FROM FlowTestResult WHERE ApexTestQueueItemId IN (%s)`;
+    const queryTemplate = `SELECT Id, ApexTestQueueItemId, Result, TestStartDateTime,TestEndDateTime, FlowTestId, FlowDefinitionId, FlowVersionNumber, Error, FailedAssertions, FlowTest.DeveloperName, FlowDefinition.DeveloperName, FlowDefinition.NamespacePrefix, ApexTestResult.RunTime FROM FlowTestResult WHERE ApexTestQueueItemId IN (%s)`;
     const queries = this.buildChunkedQueries(queryTemplate, recordIds);
 
     const connection = await this.defineApiVersion();

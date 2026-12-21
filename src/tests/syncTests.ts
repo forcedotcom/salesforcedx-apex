@@ -14,6 +14,7 @@ import {
   HeapMonitor
 } from '../utils';
 import { CodeCoverage } from './codeCoverage';
+import { FlowCoverage } from './flowCoverage';
 import { formatTestErrors, getDiagnostic } from './diagnosticUtil';
 import {
   ApexTestResultDataRaw,
@@ -22,6 +23,7 @@ import {
   SyncTestConfiguration,
   SyncTestFailure,
   SyncTestResult,
+  TestCategory,
   TestResult,
   TestResultRaw
 } from './types';
@@ -36,10 +38,12 @@ import type { HttpRequest } from '@jsforce/jsforce-node';
 export class SyncTests {
   public readonly connection: Connection;
   private readonly codecoverage: CodeCoverage;
+  private readonly flowCoverage: FlowCoverage;
 
   constructor(connection: Connection) {
     this.connection = connection;
     this.codecoverage = new CodeCoverage(this.connection);
+    this.flowCoverage = new FlowCoverage(this.connection);
   }
 
   /**
@@ -135,6 +139,7 @@ export class SyncTests {
         rawResult,
         false
       );
+      await this.flowCoverage.attachCoverage(rawResult, codeCoverage, false);
       return transformTestResult(rawResult);
     } finally {
       HeapMonitor.getInstance().checkHeapSize('synctests.formatSyncResults');
@@ -220,6 +225,17 @@ export class SyncTests {
       fullName: `${nms}${item.name}.${item.methodName}`,
       category: computeTestCategory(item.namespace)
     };
+
+    // Core names a flow test class `flowtesting.<namespace>.<flow>`: the namespace is
+    // `flowtesting` (or `flowtesting.<prefix>` for a namespaced flow) and the name is the flow
+    if (testResult.category === TestCategory.Flow) {
+      const prefix = item.namespace.split('.').slice(1).join('.');
+      testResult.flowRef = {
+        testDeveloperName: item.methodName,
+        flowDeveloperName: item.name,
+        flowNamespace: prefix || null
+      };
+    }
 
     if (outcome === ApexTestResultOutcome.Fail) {
       const diagnostic =

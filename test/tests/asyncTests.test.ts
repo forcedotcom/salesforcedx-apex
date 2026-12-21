@@ -242,8 +242,8 @@ describe('Run Apex tests asynchronously', () => {
           Id: '07Mxx00000F2Xx6UAF',
           ApexTestQueueItemId: '7092M000000Vt94QAC',
           Result: ApexTestResultOutcome.Pass,
-          TestStartDateTime: '3',
-          TestEndDateTime: '5',
+          TestStartDateTime: '2023-01-01T10:00:03.000Z',
+          TestEndDateTime: '2023-01-01T10:00:05.000Z',
           FlowTest: {
             DeveloperName: 'FlowName_FlowTestName'
           },
@@ -283,12 +283,65 @@ describe('Run Apex tests asynchronously', () => {
     expect(mockToolingQuery.getCall(0).args[0]).to.equal(summaryQuery);
 
     let testResultQuery =
-      'SELECT Id, ApexTestQueueItemId, Result, TestStartDateTime,TestEndDateTime, FlowTest.DeveloperName, ';
+      'SELECT Id, ApexTestQueueItemId, Result, TestStartDateTime,TestEndDateTime, FlowTestId, FlowDefinitionId, FlowVersionNumber, Error, FailedAssertions, FlowTest.DeveloperName, ';
     testResultQuery +=
-      'FlowDefinition.DeveloperName, FlowDefinition.NamespacePrefix ';
+      'FlowDefinition.DeveloperName, FlowDefinition.NamespacePrefix, ApexTestResult.RunTime ';
     testResultQuery += `FROM FlowTestResult WHERE ApexTestQueueItemId IN ('${pollResponseForFlowTest.records[0].Id}')`;
     expect(mockToolingQuery.getCall(1).args[0]).to.equal(testResultQuery);
     expect(getTestResultData).to.deep.equals(flowTestResultData);
+  });
+
+  it('should show the error or failed assertions of a flow test as the message', async () => {
+    const asyncTestSrv = new AsyncTests(mockConnection);
+    const base = {
+      ApexTestQueueItemId: '7092M000000Vt94QAC',
+      TestStartDateTime: '2023-01-01T10:00:03.000Z',
+      TestEndDateTime: '2023-01-01T10:00:05.000Z',
+      FlowTest: { DeveloperName: 'T' },
+      FlowDefinition: { DeveloperName: 'F', NamespacePrefix: '' }
+    };
+    sandboxStub.stub(mockConnection.tooling, 'query').resolves({
+      done: true,
+      totalSize: 3,
+      records: [
+        { ...base, Id: '1', Result: 'Fail', FailedAssertions: 'x should be 2' },
+        { ...base, Id: '2', Result: 'Fail', Error: 'boom' },
+        { ...base, Id: '3', Result: 'Pass' }
+      ]
+    });
+
+    const [result] = await asyncTestSrv.getFlowTestResults(['q']);
+
+    expect(result.records.map((r) => r.Message)).to.deep.equal([
+      'x should be 2',
+      'boom',
+      ''
+    ]);
+  });
+
+  it('should use the millisecond RunTime of the linked ApexTestResult for flow tests', async () => {
+    const asyncTestSrv = new AsyncTests(mockConnection);
+    const base = {
+      ApexTestQueueItemId: '7092M000000Vt94QAC',
+      Result: 'Pass',
+      // Core truncates these to the second, so start equals end
+      TestStartDateTime: '2023-01-01T10:00:03.000Z',
+      TestEndDateTime: '2023-01-01T10:00:03.000Z',
+      FlowTest: { DeveloperName: 'T' },
+      FlowDefinition: { DeveloperName: 'F', NamespacePrefix: '' }
+    };
+    sandboxStub.stub(mockConnection.tooling, 'query').resolves({
+      done: true,
+      totalSize: 2,
+      records: [
+        { ...base, Id: '1', ApexTestResult: { RunTime: 229 } },
+        { ...base, Id: '2', ApexTestResult: null }
+      ]
+    });
+
+    const [result] = await asyncTestSrv.getFlowTestResults(['q']);
+
+    expect(result.records.map((r) => r.RunTime)).to.deep.equal([229, 0]);
   });
 
   it('should return correct summary outcome for single skipped test', async () => {
@@ -333,6 +386,52 @@ describe('Run Apex tests asynchronously', () => {
     );
 
     expect(testResultData).to.deep.equals(skippedTestData);
+  });
+
+  it('should report a run with only an errored flow test as failed, not skipped', async () => {
+    const asyncTestSrv = new AsyncTests(mockConnection);
+    sandboxStub.stub(mockConnection.tooling, 'query').resolves({
+      done: true,
+      totalSize: 1,
+      records: [
+        {
+          Id: '07Mxx00000F2Xx6UAF',
+          AsyncApexJobId: testRunId,
+          Status: ApexTestRunResultStatus.Completed,
+          StartTime: testStartTime,
+          TestTime: null,
+          UserId: '005xx000000abcDAAU',
+          QueueItemId: '7092M000000Vt94QAC',
+          StackTrace: null,
+          Message: 'An error occurred while saving the triggering record',
+          MethodName: 'testLoggerLog',
+          Outcome: ApexTestResultOutcome.Error,
+          ApexLogId: null,
+          ApexClass: {
+            Id: '7092M000000Vt94QAC',
+            Name: 'TestLogger',
+            NamespacePrefix: 't3st',
+            FullName: 't3st__TestLogger'
+          },
+          RunTime: null,
+          TestTimestamp: '3'
+        }
+      ]
+    });
+
+    const runResult = await asyncTestSrv.checkRunStatus(testRunId);
+    const { summary } = await asyncTestSrv.formatAsyncResults(
+      { queueItem: pollResponse, runId: testRunId },
+      new Date().getTime(),
+      false,
+      runResult.testRunSummary
+    );
+
+    expect(summary.outcome).to.equal(ApexTestRunResultStatus.Failed);
+    expect(summary.failing).to.equal(1);
+    expect(summary.passing).to.equal(0);
+    expect(summary.skipped).to.equal(0);
+    expect(summary.failRate).to.equal('100%');
   });
 
   it('should return formatted test results', async () => {
@@ -1803,6 +1902,8 @@ describe('Run Apex tests asynchronously', () => {
       );
       expect(flowResult).to.exist;
       expect(flowResult.records).to.have.length(1);
+      // Runtime in ms from the start and end timestamps
+      expect(flowResult.records[0].RunTime).to.equal(5000);
     });
   });
 });

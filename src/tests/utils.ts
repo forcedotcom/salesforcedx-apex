@@ -210,9 +210,19 @@ export const calculateCodeCoverage = async (
   progress?: Progress<ApexTestProgressValue>
 ): Promise<void> => {
   const coveredApexClassIdSet = new Set<string>();
-  if (codeCoverage) {
+  // Flow tests have no Apex coverage: a flow-only run reports none instead of
+  // falling back to every class in the org
+  const apexTestIds = new Set(
+    result.tests
+      .filter((t) => t.category === TestCategory.Apex)
+      .map((t) => t.apexClass.id)
+  );
+  if (codeCoverage && apexTestIds.size > 0) {
+    const apexOnlyClassIdSet = new Set(
+      [...apexTestClassIdSet].filter((id) => apexTestIds.has(id))
+    );
     const perClassCovMap =
-      await codeCoverageInstance.getPerClassCodeCoverage(apexTestClassIdSet);
+      await codeCoverageInstance.getPerClassCodeCoverage(apexOnlyClassIdSet);
 
     if (perClassCovMap.size > 0) {
       result.tests.forEach((item) => {
@@ -250,13 +260,21 @@ export const calculateCodeCoverage = async (
   }
 };
 
+/**
+ * Sync results report flow tests with a "flowtesting" namespace (any case, with
+ * or without a trailing ".<flow>"), unlike test names which use "FlowTesting."
+ */
 export const computeTestCategory = (
   testNamespace: string | null
 ): TestCategory =>
-  isFlowTest(testNamespace) ? TestCategory.Flow : TestCategory.Apex;
+  /^flowtesting(\.|$)/i.test(testNamespace ?? '')
+    ? TestCategory.Flow
+    : TestCategory.Apex;
 
+/** The prefix is matched case-insensitively: plugin-flow sends it as "flowtesting." */
 export const isFlowTest = (test: string | null): boolean =>
-  test?.startsWith(TestCategoryPrefix.FlowTest) ?? false;
+  test?.toLowerCase().startsWith(TestCategoryPrefix.FlowTest.toLowerCase()) ??
+  false;
 
 const transformToApexTestSetupData = (
   testData: Omit<ApexTestResultDataRaw, 'isTestSetup'>

@@ -216,8 +216,8 @@ export const flowTestResultData: TestResult = {
         namespacePrefix: '',
         fullName: 'FlowName'
       },
-      runTime: 0,
-      testTimestamp: '3',
+      runTime: 2000,
+      testTimestamp: '2023-01-01T10:00:03.000Z',
       fullName: 'FlowName.FlowName_FlowTestName'
     }
   ],

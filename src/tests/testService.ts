@@ -155,6 +155,25 @@ export const writeResultFiles = async (
     );
   }
 
+  if (codeCoverage && isTestResult(result)) {
+    const flowCoverage = result.tests
+      .filter((record) => record.flowCoverage)
+      .map(({ id, methodName, fullName, flowCoverage: cov }) => ({
+        id,
+        methodName,
+        fullName,
+        ...cov
+      }));
+    if (flowCoverage.length) {
+      filesWritten.push(
+        await runPipeline(
+          new JsonStreamStringify(flowCoverage, null, getJsonIndent()),
+          join(dirPath, `test-result-${testRunId}-flowcoverage.json`)
+        )
+      );
+    }
+  }
+
   if (fileInfos) {
     for (const fileInfo of fileInfos) {
       const filePath = join(dirPath, fileInfo.filename);
