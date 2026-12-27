@@ -1,3 +1,12 @@
+## [9.1.26](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.25...9.1.26) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** bump @salesforce/core from 9.6.0 to 9.8.3 ([87dc313](https://github.com/forcedotcom/salesforcedx-apex/commit/87dc313b04e80bd24fbdb88c84d167f645e854ab))
+
+
+
 ## [9.1.25](https://github.com/forcedotcom/salesforcedx-apex/compare/9.1.24...9.1.25) (2026-12-20)
 
 
