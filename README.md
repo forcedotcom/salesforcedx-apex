@@ -5,7 +5,7 @@
 ## Introduction
 Typescript library to support the [Salesforce Extensions for VS Code](https://github.com/forcedotcom/salesforcedx-vscode/) and the [Apex Plugin for the Salesforce CLI](https://github.com/salesforcecli/plugin-apex).
 
-Note: Please report any issues via the [Issues tab](https://github.com/forcedotcom/salesforcedx-apex/issues).
+Note: This library has moved to the [Salesforce VS Code monorepo](https://github.com/forcedotcom/salesforcedx-vscode/tree/develop/packages/salesforcedx-apex). Report any issues in [salesforcedx-vscode](https://github.com/forcedotcom/salesforcedx-vscode/issues).
 
 <br/>
 
